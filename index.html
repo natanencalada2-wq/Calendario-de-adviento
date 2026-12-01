@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendario de Adviento</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700&display=swap">
+<style>
+:root{
+  --bg:#eef2f7;--text:#2a2236;--muted:#6d6580;--door:#8e2a3c;--doortext:#fff4ee;
+  --lock:#dde3ec;--locktext:#8d96a8;--glow:#f6c764;--glowtext:#4a2d10;--card:#ffffff;--ring:#c9902a;
+  color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1a2e;--text:#f3ecf4;--muted:#a9a3bd;--door:#a63a4f;--doortext:#fff4ee;
+    --lock:#1b2842;--locktext:#6f7c99;--glow:#f6c764;--glowtext:#4a2d10;--card:#1a2540;--ring:#f6c764;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1a2e;--text:#f3ecf4;--muted:#a9a3bd;--door:#a63a4f;--doortext:#fff4ee;
+  --lock:#1b2842;--locktext:#6f7c99;--glow:#f6c764;--glowtext:#4a2d10;--card:#1a2540;--ring:#f6c764;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+header{text-align:center;padding:32px 20px 20px;max-width:520px;margin:0 auto}
+h1{font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0 0 8px}
+.for{font-family:"Fraunces",Georgia,serif;font-size:18px;margin:0 0 6px}
+.status{color:var(--muted);font-size:15px;margin:0}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:520px;margin:0 auto;padding:8px 16px 40px;position:relative;z-index:1}
+@media(min-width:480px){#grid{grid-template-columns:repeat(4,1fr)}}
+.door{aspect-ratio:1;border:0;border-radius:14px;background:var(--door);color:var(--doortext);
+  font-family:"Fraunces",Georgia,serif;font-weight:700;font-size:30px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  transition:transform .15s ease}
+.door:active{transform:scale(.95)}
+.door small{font-family:system-ui,sans-serif;font-weight:400;font-size:12px;opacity:.85}
+.door.locked{background:var(--lock);color:var(--locktext)}
+.door.today{outline:3px solid var(--ring);outline-offset:2px;animation:pulse 2.2s ease-in-out infinite}
+.door.opened{background:var(--glow);color:var(--glowtext);box-shadow:0 0 18px color-mix(in srgb,var(--glow) 55%,transparent)}
+.door.opened .em{font-size:28px;line-height:1}
+.door:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@keyframes pulse{50%{outline-offset:5px}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;
+  transition:.25s;z-index:30;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:rgba(10,14,28,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+#modal.on{display:flex}
+.card{background:var(--card);color:var(--text);border-radius:22px;padding:28px 24px 22px;max-width:380px;width:100%;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.card .big{font-size:60px;line-height:1;margin-bottom:10px}
+.card .day{color:var(--muted);font-size:14px;margin:0 0 4px}
+.card h2{font-family:"Fraunces",Georgia,serif;font-size:26px;margin:0 0 12px;line-height:1.2}
+.card p.msg{font-family:"Fraunces",Georgia,serif;font-size:18px;line-height:1.55;margin:0 0 20px;white-space:pre-line}
+.card button{background:var(--door);color:var(--doortext);border:0;border-radius:999px;padding:12px 28px;font-size:16px;cursor:pointer}
+.snow{position:fixed;top:-20px;color:var(--text);opacity:.25;pointer-events:none;z-index:0;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) rotate(180deg)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.door.today,.card{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Calendario de Adviento</h1>
+  <p class="for" id="for"></p>
+  <p class="status" id="status"></p>
+</header>
+<main id="grid" aria-label="Días del calendario"></main>
+<div id="toast" role="status"></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <div class="big" id="me"></div>
+    <p class="day" id="md"></p>
+    <h2 id="mt"></h2>
+    <p class="msg" id="mm"></p>
+    <button id="mc">Cerrar</button>
+  </div>
+</div>
+<script>
+// ====== EDITA AQUÍ ======
+const NAME = "MI NIÑA BONITA";
+const YEAR = 2026;
+// Cada día: [emoji, título, mensaje]
+const D = [
+["🤗","❤️El inicio","Recuero cada uno de nuestros primeros momentos juntos, nuestra primera semana del estudiante, cuando dijimos al mismo tiempo ¿queres jugar?, nuestra anécdota del primer beso, y muchas otras cosas mas, pero llegue a la conclusión de que sin importar el lugar, el dia o la hora cada momento a tu lado es simplemente perfecto porque vos los volves inolvidable con cada mirada y cada sonrisa❤️."],
+["🍫","Algo dulce","Hoy toca algo dulce como tus besos, porque te lo merecesmi pollito."],
+["🎵","Nuestra canción","😚Una de las canciones que más encajan con nosotros es la cancion de Morat, Simplemente pasan, que cuenta la historia de dos personas que por razones del destino se enamoraron en un baile el cual les hace pensar que cuando las cosas buenas tienen que pasar simplemente pasan, en cada parte de esta cancion te encuentro tan presente, nosotros no comenzamos con un baile, pero si con una conección inmediata y al igual que ellos con la misma sensasion de que de alguna otra vida nos conocemos, y la verdad que suerte la mia que hoy te volví a encontrar😚."],
+["💌","Tres cosas que adoro de vos","🥰Tu magnifica y adorable sonrisa, esa forma tan única y bella de hacerme sentir profundamente amado, y tu capacidad para hacerme superar cada momento malo con tu apoyo incondicional, esas son solo algunas pero en realidad amo cada parte de tu ser mi niña🥰"],
+["🎬","Noche de peli","Vamos a mirar una peli juntitos y acurrucados hoy, que te parece😘."],
+["🌟","Un motivo para quererte","El motivo más importante para amarte son las inmensas ganas que tengo de verte feliz y contenta toda la vida y ver que logres cada uno de tus sueños a mi lado mi pollito."],
+["☕","Algo preparado por mi","hoy vas a tener la dicha de probar algo 100% hecho por mi."],
+["📸","Un recuerdo","quiero que nos saquemos una foto y la subamos para recordar y capturar el momento🥰."],
+["💆","Vale por un masaje y unos besos","Canjeable cuando quieras. Sin fecha de caducidad."],
+["🍕","Cena","Hoy vamos a cenar a un lugar bien fachero😘."],
+["✨","Un deseo","deseo que hoy tengamos un dia precioso y tambien deseo poder ver tus ojitos por toda la eternidad¿Y tu deseo cual es mi amor?."],
+["🧣","Un paseo juntitos","Vamos a caminar y disfrutar de un momento más en nuestra historia."],
+["📖","Una promesa","😍Te prometo que hoy vas a resivir una oleada de besos y cariño😍."],
+["🎁","Vale por un regalo","Un regalo, el que vos quieras. Pídelo sin pensar."],
+["🏖️","❤️Estamos en brasil mi cielo❤️","vamos a recorrer y disfrutar todo lo que podamos y mañana tenes otra sorpesa."],
+["🥰","Hoy cumpilmos un mes mas juntitos","Espero te guste tu regalo mi dulzura🥰."],
+["🍪","Merienda pechocha","💘se que estamos de viaje mi corazon pero me gustaria tomarme un tiempo para nosotros y que vayamos a merendar algo rico juntitos💘."],
+["🌙","Buenas noches especiales","💝Hoy, antes de dormir, te toca escuchar lo mucho que te quiero, amor mio espero que descanses super bien y tengas suños inolvidables con nuestros futuros bebes, asi mañana me contas y voy hacer todo lo que este a mi alcanse para hacerlo realidad, porque nada me haria mas feliz que llenar tus dias de mucha alegria por siempre mi terroncito de azucar bañado en chocolate y relleno de dulce de leche, TEEEEEEE ADOOOOOROOOOO MUCHISISISISISISISISISISISIMO AMORCITO💝."],
+["🫶","HOY SOY TUYO","No importa lo que pase o lo que quieras si decis que haga algo lo voy a hacer(que no se vergonzoso por favor mi cielo)."],
+["👫","Noches largas","Vamos a recorrer la playa esta noche de la mano mi niña."],
+["📍","Plan secreto","Guarda un hueco en tu agenda. Tengo preparado un plan y es sorpresa."],
+["🧸","Día de mimos y descanso","Hoy el plan es amor amor y mas amor, y mimos sin límite."],
+["🎄","Casi Navidad","Mañana es Nochebuena, pero yo solo te quiero a vos abajo de mi arbolito💋."],
+["❤️","Feliz Navidad","Lo mejor de esta Navidad es el regalo que Dios me da cada dia, ese es regalo de haber conocido al amor de mi vida y poder tener la oportunidad de seguir y crecer a tu lado, 😍DE VERDAD TE AMO CON LOCURA MI DIOSA, FELIZ NAVIDAD😍."]
+];
+// ========================
+
+const $ = id => document.getElementById(id);
+const grid = $("grid");
+let opened = new Set();
+try { opened = new Set(JSON.parse(localStorage.getItem("adv-opened") || "[]")); } catch (e) {}
+const save = () => { try { localStorage.setItem("adv-opened", JSON.stringify([...opened])); } catch (e) {} };
+const preview = () => location.hash === "#preview";
+const unlocked = d => preview() || new Date() >= new Date(YEAR, 11, d);
+const todayNum = () => { const n = new Date(); return (n.getFullYear() === YEAR && n.getMonth() === 11) ? n.getDate() : 0; };
+
+$("for").textContent = "Para " + NAME + " ❤️";
+
+function toast(t){
+  const el = $("toast"); el.textContent = t; el.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200);
+}
+
+function render(){
+  const t = todayNum(), now = new Date();
+  grid.innerHTML = "";
+  D.forEach((it, i) => {
+    const d = i + 1, ok = unlocked(d), done = opened.has(d) && ok;
+    const b = document.createElement("button");
+    b.className = "door" + (ok ? "" : " locked") + (done ? " opened" : "") + (d === t ? " today" : "");
+    b.setAttribute("aria-label", "Día " + d + (ok ? "" : ", bloqueado"));
+    if (done) { b.innerHTML = '<span class="em"></span><small></small>'; b.firstChild.textContent = it[0]; b.lastChild.textContent = d; }
+    else { b.textContent = d; if (!ok) { const s = document.createElement("small"); s.textContent = "🔒"; b.appendChild(s); } }
+    b.onclick = () => {
+      if (!ok) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); toast("Aún no, vuelve el " + d + " de diciembre 💛"); return; }
+      show(d);
+    };
+    grid.appendChild(b);
+  });
+  const st = $("status");
+  if (preview()) st.textContent = "Modo vista previa: todo desbloqueado";
+  else if (now < new Date(YEAR, 11, 1)) st.textContent = "Empieza el 1 de diciembre";
+  else if (t >= 1 && t <= 24) st.textContent = "Hoy toca abrir el día " + t;
+  else st.textContent = "¡Feliz Navidad!";
+}
+
+function show(d){
+  const it = D[d - 1];
+  $("me").textContent = it[0]; $("md").textContent = "Día " + d;
+  $("mt").textContent = it[1]; $("mm").textContent = it[2];
+  $("modal").classList.add("on"); $("mc").focus();
+  if (!opened.has(d)) { opened.add(d); save(); }
+}
+function close(){ $("modal").classList.remove("on"); render(); }
+$("mc").onclick = close;
+$("modal").onclick = e => { if (e.target.id === "modal") close(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+window.addEventListener("hashchange", render);
+setInterval(() => { if (!$("modal").classList.contains("on")) render(); }, 60000);
+
+for (let i = 0; i < 16; i++) {
+  const s = document.createElement("div");
+  s.className = "snow"; s.textContent = "❄";
+  s.style.left = Math.random() * 100 + "vw";
+  s.style.fontSize = (10 + Math.random() * 14) + "px";
+  s.style.animationDuration = (10 + Math.random() * 12) + "s";
+  s.style.animationDelay = (-Math.random() * 20) + "s";
+  document.body.appendChild(s);
+}
+render();
+</script>
+</body>
+</html>
